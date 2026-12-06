@@ -212,7 +212,9 @@ function renderList(){
   l.forEach((c,i)=>{
     const d=document.createElement("div");d.className="item";
     const info=document.createElement("div");
-    info.innerHTML='<div class="nm">'+c.title+'</div><div class="dt">'+new Date(c.date).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"})+'</div>';
+    const nm=document.createElement("div");nm.className="nm";nm.textContent=c.title;
+    const dt=document.createElement("div");dt.className="dt";dt.textContent=new Date(c.date).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"});
+    info.appendChild(nm);info.appendChild(dt);
     info.onclick=()=>apply(c);
     const x=document.createElement("button");x.textContent="🗑️";
     x.onclick=e=>{e.stopPropagation();const l2=loadList();l2.splice(i,1);saveList(l2);renderList()};
