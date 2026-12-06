@@ -86,6 +86,7 @@ footer{margin-top:22px;text-align:center;color:var(--dim);font-size:12px}
   <div class="ths" id="ths"></div>
   <div class="lbl">مناسبات جاهزة</div>
   <div class="presets" id="presets"></div>
+  <div style="font-size:11px;color:var(--dim);margin-top:6px">تاريخ رمضان تقريبي — قد يختلف بيوم حسب رؤية الهلال (±1 يوم).</div>
   <div class="btns">
     <button class="btn p" id="saveBtn">💾 احفظ واعرض</button>
     <button class="btn s" id="shareBtn">🔗 انسخ لينك المشاركة</button>
@@ -112,10 +113,25 @@ function nextDate(m,d){
   return t;
 }
 function ramadan(){
-  // approximate (moon sighting may shift by a day): 2027-02-08, 2028-01-28, 2029-01-16
+  // Next 1 Ramadan (Islamic month 9), computed dynamically — no hardcoded expiry.
+  // Approximate: moon sighting may shift by ±1 day.
   const now=new Date();
-  for(const d of ["2026-02-18T00:00","2027-02-08T00:00","2028-01-28T00:00","2029-01-16T00:00"]){
-    const t=new Date(d);if(t>now)return t;
+  try{
+    const fmt=new Intl.DateTimeFormat("en-u-ca-islamic",{month:"numeric",day:"numeric"});
+    if(fmt.resolvedOptions().calendar!=="islamic")throw new Error("islamic calendar unavailable");
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    for(let i=0;i<400;i++){
+      const parts=fmt.formatToParts(d);
+      const mo=+parts.find(x=>x.type==="month").value;
+      const dy=+parts.find(x=>x.type==="day").value;
+      if(mo===9&&dy===1&&d>now)return d;
+      d.setDate(d.getDate()+1);
+    }
+  }catch(e){/* fall through to hardcoded fallback below */}
+  // Fallback when the islamic calendar is unavailable at runtime (valid through 2029;
+  // after that the date needs manual correction — see note under the presets).
+  for(const s of ["2026-02-18T00:00","2027-02-08T00:00","2028-01-28T00:00","2029-01-16T00:00"]){
+    const t=new Date(s);if(t>now)return t;
   }
   return nextDate(2,18);
 }
