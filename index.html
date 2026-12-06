@@ -116,7 +116,8 @@ button,[role="button"],input[type="button"],input[type="submit"],input[type="res
 const $=id=>document.getElementById(id);
 const LS="countdown-ar-v1";
 let cur={title:"مناسبة جديدة",date:null,th:1,cat:""};
-function loadList(){try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}}
+function saneItem(c){if(!c||typeof c!=="object"||Array.isArray(c))return null;return{title:String(c.title||"مناسبة"),date:typeof c.date==="string"?c.date:"",th:[0,1,2,3,4].includes(+c.th)?+c.th:1,cat:String(c.cat||"")}}
+function loadList(){try{const v=JSON.parse(localStorage.getItem(LS)||"[]");if(!Array.isArray(v))throw 0;return v.map(saneItem).filter(Boolean)}catch(e){try{localStorage.removeItem(LS)}catch(_){}return[]}}
 function saveList(l){try{localStorage.setItem(LS,JSON.stringify(l))}catch(e){}}
 function nextDate(m,d){
   const now=new Date();
@@ -156,6 +157,7 @@ const PRESETS={
 "📚 الامتحانات":()=>({title:"الامتحانات 📚",date:null})
 };
 function apply(c){
+  c=saneItem(c)||{title:"مناسبة جديدة",date:"",th:1,cat:""};
   cur=c;
   $("cTitle").textContent=c.title||"مناسبة جديدة";
   $("countBox").className="countBox th"+(c.th||1);
