@@ -2,18 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>فاضل إيه؟ | عدّاد المناسبات</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="description" content="اعمل عدّاد لأي مناسبة — فرح، سفر، امتحان، رمضان — وشارك اللينك مع اللي تحب.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1220;--bg2:#171b31;--card:#1d2242;--line:#2b3160;--txt:#e8eaf6;--dim:#8b90b8;--acc:#ffd166;--acc2:#7c5cff;--ok:#4ade80}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(1200px 700px at 80% -10%,#252b55 0%,var(--bg) 55%);color:var(--txt);font-family:'Tajawal',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 12px 40px}
+body{background:radial-gradient(1200px 700px at 80% -10%,#252b55 0%,var(--bg) 55%);color:var(--txt);font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 12px 40px}
 .wrap{width:100%;max-width:620px}
 header{text-align:center;margin-bottom:14px}
 .brand{font-size:26px;font-weight:800}
@@ -103,6 +100,7 @@ button,[role="button"],input[type="button"],input[type="submit"],input[type="res
   <div class="btns">
     <button class="btn p" id="saveBtn">💾 احفظ واعرض</button>
     <button class="btn s" id="shareBtn">🔗 انسخ لينك المشاركة</button>
+    <button class="btn s" id="icsBtn">📅 ضيفه للتقويم</button>
   </div>
 </div>
 <div class="panel" id="listPanel" style="display:none">
@@ -237,15 +235,51 @@ $("shareBtn").onclick=async()=>{
   catch(e){$("shareBtn").textContent=u}
   setTimeout(()=>$("shareBtn").textContent="🔗 انسخ لينك المشاركة",2200);
 };
+function pad2(n){return String(n).padStart(2,"0")}
+function icsFor(title,dateStr){
+  const d=new Date(dateStr);if(isNaN(d))return null;
+  const dt=d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+"T"+pad2(d.getHours())+pad2(d.getMinutes())+"00";
+  const esc=t=>String(t||"مناسبة").replace(/[\\,;]/g," ");
+  const t=esc(title);
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//fadel-eh//AR//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+   "UID:"+d.getTime()+"@mohamedelsayed16399-bit.github.io","DTSTAMP:"+dt,"DTSTART:"+dt,
+   "SUMMARY:"+t,"DESCRIPTION:من تطبيق فاضل إيه؟","BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY","DESCRIPTION:"+t,"END:VALARM",
+   "END:VEVENT","END:VCALENDAR"];
+  return lines.join("\r\n");
+}
+$("icsBtn").onclick=()=>{
+  const title=$("fTitle").value.trim()||cur.title||"مناسبة";
+  const date=$("fDate").value||cur.date;
+  const ics=icsFor(title,date);
+  if(!ics){$("icsBtn").textContent="اختار التاريخ الأول";setTimeout(()=>$("icsBtn").textContent="📅 ضيفه للتقويم",1800);return}
+  try{
+    const blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download=title.replace(/[\\/:*?"<>|]/g,"-")+".ics";
+    document.body.appendChild(a);a.click();a.remove();
+    $("icsBtn").textContent="✅ اتحمّل — افتحه";
+  }catch(e){$("icsBtn").textContent="التقويم مش متاح هنا"}
+  setTimeout(()=>$("icsBtn").textContent="📅 ضيفه للتقويم",2600);
+};
 function renderList(){
   const l=loadList();
   $("listPanel").style.display=l.length?"block":"none";
   const el=$("list");el.innerHTML="";
-  l.forEach((c,i)=>{
+  const now=Date.now();
+  const rows=l.map((c,i)=>({c:c,i:i})).sort((a,b)=>{
+    const da=new Date(a.c.date).getTime(),db=new Date(b.c.date).getTime();
+    const va=isNaN(da)?Infinity:da,vb=isNaN(db)?Infinity:db;
+    return va-vb;
+  });
+  rows.forEach(({c,i})=>{
     const d=document.createElement("div");d.className="item";
     const info=document.createElement("div");
     const nm=document.createElement("div");nm.className="nm";nm.textContent=c.title;
-    const dt=document.createElement("div");dt.className="dt";dt.textContent=new Date(c.date).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"})+(c.cat?" · "+c.cat:"");
+    const dt=document.createElement("div");dt.className="dt";
+    const ms=new Date(c.date).getTime();
+    let left="";
+    if(!isNaN(ms)){const dd=Math.ceil((ms-now)/864e5);left=dd>0?" · فاضل "+dd+" يوم":(dd===0?" · النهاردة 🎉":" · عدّت")}
+    dt.textContent=new Date(c.date).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"})+(c.cat?" · "+c.cat:"")+left;
     info.appendChild(nm);info.appendChild(dt);
     info.onclick=()=>apply(c);
     const x=document.createElement("button");x.textContent="🗑️";
