@@ -278,7 +278,7 @@ function renderList(){
     const dt=document.createElement("div");dt.className="dt";
     const ms=new Date(c.date).getTime();
     let left="";
-    if(!isNaN(ms)){const dd=Math.ceil((ms-now)/864e5);left=dd>0?" · فاضل "+dd+" يوم":(dd===0?" · النهاردة 🎉":" · عدّت")}
+    if(!isNaN(ms)){const dd=Math.ceil((ms-now)/864e5);left=dd>0?" · فاضل "+dd.toLocaleString("ar-EG")+" يوم":(dd===0?" · النهاردة 🎉":" · عدّت")}
     dt.textContent=new Date(c.date).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"})+(c.cat?" · "+c.cat:"")+left;
     info.appendChild(nm);info.appendChild(dt);
     info.onclick=()=>apply(c);
