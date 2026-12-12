@@ -1,5 +1,5 @@
 // service worker لفاضل إيه؟ — التحديثات توصل للمستخدم على طول، والأوفلاين لسه شغال
-const CACHE = 'countdown-ar-v9';
+const CACHE = 'countdown-ar-v10';
 const PREFIX = 'countdown-ar-';
 const CORE = ['./', './index.html'];
 function isOwnCache(k) { return k.startsWith(PREFIX) && k !== CACHE; }
